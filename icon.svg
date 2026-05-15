@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="gearGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#00E676;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#00C853;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="penGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#69F0AE;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#00E676;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Gear outer ring -->
+  <g transform="translate(256, 256)">
+    <!-- Gear teeth -->
+    <g fill="url(#gearGrad)" opacity="0.85">
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(0)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(30)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(60)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(90)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(120)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(150)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(180)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(210)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(240)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(270)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(300)" />
+      <rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(330)" />
+    </g>
+
+    <!-- Gear body -->
+    <circle cx="0" cy="0" r="195" fill="#0D1B0E" stroke="url(#gearGrad)" stroke-width="6"/>
+    <circle cx="0" cy="0" r="175" fill="#0A150A" stroke="url(#gearGrad)" stroke-width="3" opacity="0.6"/>
+    <circle cx="0" cy="0" r="50" fill="none" stroke="url(#gearGrad)" stroke-width="5"/>
+
+    <!-- Inner spokes -->
+    <g stroke="url(#gearGrad)" stroke-width="12" opacity="0.4" stroke-linecap="round">
+      <line x1="0" y1="-50" x2="0" y2="-175" />
+      <line x1="0" y1="50" x2="0" y2="175" />
+      <line x1="-50" y1="0" x2="-175" y2="0" />
+      <line x1="50" y1="0" x2="175" y2="0" />
+      <line x1="-35" y1="-35" x2="-124" y2="-124" />
+      <line x1="35" y1="35" x2="124" y2="124" />
+      <line x1="-35" y1="35" x2="-124" y2="124" />
+      <line x1="35" y1="-35" x2="124" y2="-124" />
+    </g>
+
+    <!-- Pen in the center -->
+    <g transform="rotate(-30)">
+      <!-- Pen body -->
+      <rect x="-16" y="-80" width="32" height="120" rx="8" fill="url(#penGrad)"/>
+      <!-- Pen tip -->
+      <polygon points="-16,-80 16,-80 0,-120" fill="#69F0AE"/>
+      <polygon points="-6,-120 6,-120 0,-135" fill="#00E676"/>
+      <!-- Pen clip -->
+      <rect x="10" y="-10" width="6" height="30" rx="3" fill="#0A150A" opacity="0.5"/>
+      <!-- AI sparkle on pen -->
+      <circle cx="0" cy="-30" r="10" fill="#1B5E20" opacity="0.8"/>
+      <text x="0" y="-25" text-anchor="middle" font-size="12" fill="#69F0AE" font-weight="bold">AI</text>
+      <!-- Pen highlight -->
+      <rect x="-8" y="-70" width="8" height="100" rx="4" fill="white" opacity="0.15"/>
+    </g>
+  </g>
+</svg>

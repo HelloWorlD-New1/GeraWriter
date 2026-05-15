@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeraWriter - AI 写作助手，让创作行云流水</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --g50: #E8F5E9; --g100: #C8E6C9; --g200: #A5D6A7; --g300: #81C784;
+    --g400: #66BB6A; --g500: #4CAF50; --g600: #43A047; --g700: #388E3C;
+    --g800: #2E7D32; --g900: #1B5E20;
+    --accent: #00E676;
+    --accent2: #69F0AE;
+    --glow: rgba(0,230,118,0.45);
+    --glow-soft: rgba(0,230,118,0.12);
+    --bg-deep: #040C05;
+    --bg: #07100A;
+    --bg-card: rgba(8,22,12,0.65);
+    --border: rgba(0,230,118,0.12);
+    --border-hover: rgba(0,230,118,0.35);
+    --text: #E8F5E9;
+    --text2: #A5D6A7;
+    --text3: #66BB6A;
+    --radius: 20px;
+    --radius-sm: 12px;
+    --transition: 0.35s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    overflow-x: hidden;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Canvas Background ── */
+  #particles { position: fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+
+  /* ── Cursor Glow ── */
+  .cursor-glow {
+    position: fixed; z-index:0; pointer-events:none;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,230,118,0.06) 0%, transparent 70%);
+    transform: translate(-50%,-50%);
+    transition: left 0.4s ease-out, top 0.4s ease-out;
+  }
+
+  /* ── Nav ── */
+  .nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--border);
+    background: rgba(4,12,5,0.72);
+    transition: all 0.4s;
+  }
+  .nav.scrolled { background: rgba(4,12,5,0.92); box-shadow: 0 1px 20px rgba(0,0,0,0.5); }
+
+  .nav-inner {
+    max-width: 1280px; margin:0 auto; padding:0 28px;
+    height:68px; display:flex; align-items:center; justify-content:space-between;
+  }
+
+  .nav-logo {
+    display:flex; align-items:center; gap:10px;
+    font-size:20px; font-weight:800; color:var(--accent); text-decoration:none;
+    letter-spacing: -0.3px;
+  }
+  .nav-logo svg { width:32px; height:32px; }
+
+  .nav-links { display:flex; gap:36px; list-style:none; }
+  .nav-links a {
+    color: var(--text2); text-decoration:none; font-size:14.5px;
+    font-weight:500; transition: color 0.3s; position:relative;
+  }
+  .nav-links a::after {
+    content:''; position:absolute; bottom:-4px; left:0; width:0; height:2px;
+    background:var(--accent); border-radius:2px; transition: width 0.3s;
+  }
+  .nav-links a:hover { color:var(--accent); }
+  .nav-links a:hover::after { width:100%; }
+
+  .nav-cta {
+    background: linear-gradient(135deg, #00E676, #00C853);
+    color:#000; padding:10px 26px; border-radius:10px; font-weight:700;
+    text-decoration:none; font-size:14px; letter-spacing:0.2px;
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .nav-cta:hover { transform:translateY(-2px); box-shadow:0 10px 36px var(--glow); }
+
+  /* ── Sections ── */
+  .section { position:relative; z-index:1; padding: 130px 28px; }
+  .section-inner { max-width:1200px; margin:0 auto; }
+  .section-tag { font-size:13px; font-weight:700; color:var(--accent); text-transform:uppercase;
+                  letter-spacing:2.5px; margin-bottom:18px; }
+  .section-title { font-size:clamp(30px,4.5vw,50px); font-weight:800; margin-bottom:18px;
+                    letter-spacing:-0.5px; }
+  .section-desc { font-size:18px; color:var(--text2); max-width:620px; margin-bottom:72px; line-height:1.7; }
+  .text-center { text-align:center; }
+  .mx-auto { margin-left:auto; margin-right:auto; }
+
+  .gradient-text {
+    background: linear-gradient(135deg, #69F0AE, #00E676 40%, #00C853);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    position:relative; z-index:1; min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center; padding:140px 28px 100px;
+  }
+  .hero-badge {
+    display:inline-flex; align-items:center; gap:10px;
+    background:rgba(0,230,118,0.08); border:1px solid rgba(0,230,118,0.22);
+    border-radius:100px; padding:7px 20px; font-size:13.5px; color:var(--accent);
+    margin-bottom:36px; animation:fadeUp 0.6s ease;
+  }
+  .hero-badge .dot { width:7px; height:7px; border-radius:50%; background:var(--accent);
+                       box-shadow:0 0 10px var(--glow); animation:pulse 2s infinite; }
+
+  .hero-title { font-size:clamp(44px,7.5vw,80px); font-weight:850; line-height:1.1;
+                 margin-bottom:28px; animation:fadeUp 0.6s ease 0.1s both; letter-spacing:-1px; }
+
+  .hero-subtitle { font-size:clamp(16px,2.3vw,19px); color:var(--text2);
+                    max-width:720px; margin:0 auto 52px; animation:fadeUp 0.6s ease 0.2s both; }
+
+  .hero-actions { display:flex; gap:16px; justify-content:center; flex-wrap:wrap;
+                   animation:fadeUp 0.6s ease 0.3s both; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #00E676, #00C853);
+    color:#000; padding:17px 44px; border-radius:14px; font-size:17px;
+    font-weight:700; text-decoration:none; letter-spacing:0.3px;
+    transition: transform 0.35s, box-shadow 0.35s;
+    display:inline-flex; align-items:center; gap:10px;
+    box-shadow:0 4px 20px rgba(0,230,118,0.2);
+  }
+  .btn-primary:hover { transform:translateY(-4px); box-shadow:0 16px 52px var(--glow); }
+
+  .btn-outline {
+    background:transparent; border:1.5px solid rgba(0,230,118,0.3);
+    color:var(--accent); padding:16px 42px; border-radius:14px; font-size:17px;
+    font-weight:600; text-decoration:none; transition: all 0.35s;
+  }
+  .btn-outline:hover { background:rgba(0,230,118,0.08); border-color:var(--accent); }
+
+  /* ── Hero Mockup ── */
+  .hero-mockup { margin-top:80px; animation:fadeUp 0.6s ease 0.4s both; }
+  .mockup-window {
+    display:inline-block; background:rgba(8,22,12,0.85);
+    border:1px solid var(--border); border-radius:18px; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,0.5), 0 0 60px rgba(0,230,118,0.06);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .mockup-titlebar {
+    background:rgba(0,0,0,0.35); padding:13px 18px;
+    display:flex; align-items:center; gap:9px;
+  }
+  .mockup-dot { width:11px; height:11px; border-radius:50%; }
+  .mockup-dot.r { background:#FF5F57; } .mockup-dot.y { background:#FFBD2E; }
+  .mockup-dot.g { background:#27CA40; }
+  .mockup-title { margin-left:10px; color:var(--text3); font-size:12.5px; font-weight:500; }
+
+  .mockup-body { padding:22px 28px; display:flex; gap:14px; align-items:flex-start; }
+  .mockup-lines {
+    background:rgba(0,230,118,0.04); border-radius:12px; padding:18px 20px;
+    text-align:left; min-width:340px;
+  }
+  .mockup-lines .line { height:11px; background:rgba(255,255,255,0.07); border-radius:6px; margin-bottom:10px; }
+  .mockup-lines .line.s1 { width:65%; } .mockup-lines .line.s2 { width:85%; }
+  .mockup-lines .line.s3 { width:55%; }
+  .mockup-lines .line.active { background:rgba(0,230,118,0.18); width:90%; position:relative; }
+  .mockup-lines .line.active::after {
+    content:''; position:absolute; right:-2px; top:0; height:11px; width:3px;
+    background:var(--accent); border-radius:2px; animation:blink 1s infinite;
+  }
+
+  .mockup-btns { display:flex; flex-direction:column; gap:10px; }
+  .mockup-btn {
+    padding:10px 20px; border-radius:10px; font-size:13px; font-weight:700;
+    border:none; cursor:default; white-space:nowrap; letter-spacing:0.2px;
+  }
+  .mockup-btn.vocab { background:var(--g800); color:var(--accent); }
+  .mockup-btn.inspire { background:rgba(0,230,118,0.12); color:var(--accent2); }
+
+  /* ── Stats ── */
+  .stats-row { display:flex; justify-content:center; gap:64px; flex-wrap:wrap;
+                 margin-top:72px; animation:fadeUp 0.6s ease 0.5s both; }
+  .stat-item { text-align:center; }
+  .stat-num { font-size:36px; font-weight:850; color:var(--accent); letter-spacing:-1px; }
+  .stat-label { font-size:13px; color:var(--text3); margin-top:4px; }
+
+  /* ── Features Grid ── */
+  .features-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(330px,1fr)); gap:26px; }
+
+  .feature-card {
+    background: var(--bg-card); border:1px solid var(--border);
+    border-radius: var(--radius); padding:44px 36px;
+    transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    position:relative; overflow:hidden;
+  }
+  .feature-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:1px;
+    background: linear-gradient(90deg, transparent, rgba(0,230,118,0.3), transparent);
+    opacity:0; transition: opacity 0.4s;
+  }
+  .feature-card:hover { transform:translateY(-10px); border-color:var(--border-hover);
+                         box-shadow:0 20px 56px rgba(0,0,0,0.4), 0 0 40px var(--glow-soft); }
+  .feature-card:hover::before { opacity:1; }
+
+  .feature-icon {
+    width:58px; height:58px; border-radius:18px;
+    background: linear-gradient(135deg, rgba(0,230,118,0.18), rgba(0,230,118,0.04));
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:28px; font-size:26px; position:relative;
+  }
+  .feature-icon svg { width:28px; height:28px; }
+
+  .feature-card h3 { font-size:19px; font-weight:750; margin-bottom:12px; letter-spacing:-0.2px; }
+  .feature-card p { color:var(--text2); font-size:14.5px; line-height:1.75; }
+
+  /* ── How it Works ── */
+  .steps-wrap { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:30px; }
+  .step-card {
+    position:relative; padding:44px 36px; background:var(--bg-card);
+    border:1px solid var(--border); border-radius:var(--radius);
+    text-align:center; transition: all var(--transition);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .step-card:hover { border-color:var(--border-hover); transform:translateY(-6px);
+                      box-shadow:0 16px 44px rgba(0,0,0,0.4); }
+  .step-num {
+    display:inline-flex; align-items:center; justify-content:center;
+    width:52px; height:52px; border-radius:50%;
+    background: linear-gradient(135deg, #00E676, #00C853);
+    color:#000; font-weight:850; font-size:22px; margin-bottom:28px;
+    box-shadow:0 8px 28px var(--glow-soft);
+  }
+  .step-card h3 { font-size:18px; font-weight:750; margin-bottom:10px; }
+  .step-card p { color:var(--text2); font-size:14px; line-height:1.7; }
+
+  /* ── Hotkey Section ── */
+  .hotkeys { display:flex; flex-wrap:wrap; gap:18px; justify-content:center; margin-top:50px; }
+  .hotkey-item {
+    display:flex; align-items:center; gap:12px;
+    background:var(--bg-card); border:1px solid var(--border);
+    border-radius:14px; padding:14px 24px; font-size:14px;
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    transition: all var(--transition);
+  }
+  .hotkey-item:hover { border-color:var(--border-hover); }
+  .hotkey-item kbd {
+    background:rgba(0,230,118,0.1); color:var(--accent);
+    padding:5px 12px; border-radius:8px; font-family:'SF Mono','Fira Code',monospace;
+    font-size:13px; border:1px solid rgba(0,230,118,0.18); font-weight:600;
+  }
+
+  /* ── CTA ── */
+  .cta-section {
+    position:relative; z-index:1; margin:0 28px 100px;
+    background: linear-gradient(135deg, rgba(0,230,118,0.08), rgba(0,200,83,0.03));
+    border:1px solid var(--border); border-radius:36px;
+    padding:90px 48px; text-align:center; max-width:1024px;
+    margin-left:auto; margin-right:auto;
+  }
+  .cta-section h2 { font-size:clamp(28px,4vw,46px); font-weight:800; margin-bottom:18px; }
+  .cta-section p { color:var(--text2); font-size:18px; margin-bottom:44px; }
+
+  /* ── Footer ── */
+  .footer { position:relative; z-index:1; border-top:1px solid var(--border);
+              padding:60px 28px 44px; }
+  .footer-inner {
+    max-width:1200px; margin:0 auto;
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:28px;
+  }
+  .footer-brand { display:flex; align-items:center; gap:10px;
+                    font-size:19px; font-weight:750; color:var(--accent); }
+  .footer-links { display:flex; gap:36px; list-style:none; }
+  .footer-links a { color:var(--text3); text-decoration:none; font-size:14px; transition:color 0.3s; }
+  .footer-links a:hover { color:var(--accent); }
+  .footer-copy { color:var(--text3); font-size:13px; }
+
+  /* ── Animated Grid ── */
+  .grid-wall { display:grid; grid-template-columns: repeat(10,1fr); gap:3px;
+                max-width:500px; margin:32px auto 0; opacity:0.25; }
+  .grid-cell { aspect-ratio:1; background:rgba(0,230,118,0.06); border-radius:3px;
+                transition: all 0.5s cubic-bezier(0.25,0.8,0.25,1.3); }
+  .grid-cell:hover { background:rgba(0,230,118,0.4); transform:scale(1.6);
+                      box-shadow:0 0 18px var(--glow-soft); z-index:2; }
+
+  /* ── Animations ── */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(32px);} to{opacity:1;transform:translateY(0);} }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  .reveal { opacity:0; transform:translateY(44px);
+             transition: opacity 0.85s ease, transform 0.85s ease; }
+  .reveal.visible { opacity:1; transform:translateY(0); }
+
+  /* ── Mobile ── */
+  @media (max-width:768px) {
+    .nav-links { display:none; }
+    .nav-cta { padding:8px 18px; font-size:12px; }
+    .hero { padding:110px 20px 70px; }
+    .section { padding:80px 20px; }
+    .hero-title { font-size:38px; }
+    .mockup-lines { min-width:auto; }
+    .stats-row { gap:36px; }
+    .features-grid { grid-template-columns:1fr; }
+    .steps-wrap { grid-template-columns:1fr; }
+    .footer-inner { flex-direction:column; text-align:center; }
+    .footer-links { justify-content:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor-glow" id="cursorGlow"></div>
+<canvas id="particles"></canvas>
+
+<!-- Navigation -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <svg viewBox="0 0 512 512" fill="none"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00E676"/><stop offset="100%" stop-color="#00C853"/></linearGradient></defs><g transform="translate(256,256)"><g fill="url(#g)" opacity="0.85"><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(0)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(30)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(60)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(90)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(120)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(150)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(180)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(210)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(240)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(270)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(300)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(330)"/></g><circle cx="0" cy="0" r="195" fill="#07100A" stroke="url(#g)" stroke-width="6"/><circle cx="0" cy="0" r="55" fill="none" stroke="url(#g)" stroke-width="5"/><g stroke="url(#g)" stroke-width="10" opacity="0.35" stroke-linecap="round"><line x1="0" y1="-55" x2="0" y2="-175"/><line x1="0" y1="55" x2="0" y2="175"/><line x1="-55" y1="0" x2="-175" y2="0"/><line x1="55" y1="0" x2="175" y2="0"/></g><g transform="rotate(-30)"><rect x="-14" y="-72" width="28" height="110" rx="7" fill="url(#g)"/><polygon points="-14,-72 14,-72 0,-110" fill="#69F0AE"/><polygon points="-5,-110 5,-110 0,-124" fill="#00E676"/><circle cx="0" cy="-28" r="9" fill="#07100A" opacity="0.7"/><text x="0" y="-24" text-anchor="middle" font-size="10" fill="#69F0AE" font-weight="bold">AI</text></g></g></svg>
+      GeraWriter
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">功能</a></li>
+      <li><a href="#how">流程</a></li>
+      <li><a href="#shortcuts">快捷键</a></li>
+      <li><a href="#download">下载</a></li>
+    </ul>
+    <a href="#download" class="nav-cta">免费下载</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div>
+    <div class="hero-badge"><span class="dot"></span> Windows 10/11 专属 · macOS 即将推出</div>
+    <h1 class="hero-title">让灵感<span class="gradient-text">不再枯竭</span><br>你的 AI 写作伴侣</h1>
+    <p class="hero-subtitle">
+      GeraWriter 是一片悄无声息浮在屏幕一角的绿叶——在你用 Word、WPS 奋笔疾书时，
+      它安静地感知你的文字，随时为你奉上精准的<strong style="color:var(--accent);">词汇建议</strong>和<strong style="color:var(--accent);">情节灵感</strong>，
+      不打断你的创作心流。
+    </p>
+    <div class="hero-actions">
+      <a href="#download" class="btn-primary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        免费下载 (v1.0)
+      </a>
+      <a href="#features" class="btn-outline">了解更多 →</a>
+    </div>
+
+    <!-- Mockup -->
+    <div class="hero-mockup">
+      <div class="mockup-window">
+        <div class="mockup-titlebar">
+          <span class="mockup-dot r"></span><span class="mockup-dot y"></span><span class="mockup-dot g"></span>
+          <span class="mockup-title">GeraWriter</span>
+        </div>
+        <div class="mockup-body">
+          <div class="mockup-lines">
+            <div class="line s1"></div><div class="line s2"></div><div class="line s3"></div>
+            <div class="line active" style="margin-top:14px;"></div>
+            <div class="line s2"></div><div class="line" style="width:72%;"></div>
+            <div class="line s1"></div>
+          </div>
+          <div class="mockup-btns">
+            <button class="mockup-btn vocab">词汇建议</button>
+            <button class="mockup-btn inspire">灵感点子</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">种文字获取方式</div></div>
+      <div class="stat-item"><div class="stat-num">128K</div><div class="stat-label">上下文窗口</div></div>
+      <div class="stat-item"><div class="stat-num">2</div><div class="stat-label">AI 引擎可选</div></div>
+      <div class="stat-item"><div class="stat-num">&lt;500ms</div><div class="stat-label">剪贴板响应</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section" id="features" style="background:var(--bg);">
+  <div class="section-inner">
+    <div class="text-center">
+      <div class="section-tag">Core Features</div>
+      <h2 class="section-title">专为写作者<span class="gradient-text">锻造</span>的 AI 伴侣</h2>
+      <p class="section-desc mx-auto">不跳出写作软件，不打断创作心流——你需要的一切，都在这片小浮窗里</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+        </div>
+        <h3>智能剪贴板同步</h3>
+        <p>自动检测剪贴板变化，你只需正常 <kbd style="color:var(--accent);">Ctrl+C</kbd> 复制文字，浮窗即刻捕获上下文。每 500ms 轮询，几乎无感。</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <h3>同义词与修辞建议</h3>
+        <p>选中文字，按下热键，AI 即刻提供同义词替换、修辞优化、句式变化——让你的文字更精准、更优美。</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+          </svg>
+        </div>
+        <h3>情节灵感生成</h3>
+        <p>卡文了？别担心。一键调用 AI，基于当前段落生成 3-5 个情节方向——反转、伏笔、冲突，给你源源不断的惊喜。</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
+        </div>
+        <h3>始终置顶浮窗</h3>
+        <p>无边框小窗固定屏幕角落，始终置顶所有应用之上。点击即用，用完即隐——像一位安静陪伴的编辑。</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </div>
+        <h3>双引擎 AI 后端</h3>
+        <p>默认 Claude API 提供顶级 AI 能力，同时内置 Ollama 本地模型——有网用云端，没网用本地，创作从不受限。</p>
+      </div>
+
+      <div class="feature-card reveal">
+        <div class="feature-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#00E676" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polyline points="9 12 11 14 15 10"/>
+          </svg>
+        </div>
+        <h3>隐私安全优先</h3>
+        <p>API Key 存储在本机 JSON 文件中，支持自定义 API 端点。你的写作内容不会被用于模型训练，完全可控。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it Works -->
+<section class="section" id="how">
+  <div class="section-inner">
+    <div class="text-center">
+      <div class="section-tag">How it Works</div>
+      <h2 class="section-title">三秒上手，<span class="gradient-text">零学习成本</span></h2>
+      <p class="section-desc mx-auto">不改变你的写作习惯，像一位安静的编辑，在你需要时恰好出现</p>
+    </div>
+
+    <div class="steps-wrap">
+      <div class="step-card reveal">
+        <div class="step-num">1</div>
+        <h3>获取文字</h3>
+        <p>在 Word/WPS 中选中文字后 Ctrl+C，或直接在浮窗中手动粘贴。键盘监听可选开启，自动缓存最近 200 字。</p>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">2</div>
+        <h3>一键调用</h3>
+        <p>按 Ctrl+Shift+V 获取词汇建议，按 Ctrl+Shift+I 获取情节灵感——手指不离键盘也能操作。</p>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">3</div>
+        <h3>即时反馈</h3>
+        <p>AI 流式返回建议，同义词、修辞优化、情节走向逐字呈现。选你喜欢的，然后继续专注写作。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Shortcuts -->
+<section class="section" id="shortcuts" style="background:var(--bg);">
+  <div class="section-inner">
+    <div class="text-center">
+      <div class="section-tag">Shortcuts</div>
+      <h2 class="section-title">键盘就是你的<span class="gradient-text">指挥棒</span></h2>
+      <p class="section-desc mx-auto">全局热键支持，手指不离键盘也能调用 AI</p>
+    </div>
+
+    <div class="hotkeys">
+      <div class="hotkey-item reveal">
+        <span>词汇建议</span>
+        <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>
+      </div>
+      <div class="hotkey-item reveal">
+        <span>灵感点子</span>
+        <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd>
+      </div>
+      <div class="hotkey-item reveal">
+        <span>显示/隐藏</span>
+        <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>W</kbd>
+      </div>
+    </div>
+
+    <!-- Grid wall -->
+    <div class="grid-wall">
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section reveal" id="download">
+  <h2>准备好让写作<span class="gradient-text">更顺畅</span>了吗？</h2>
+  <p>GeraWriter 完全免费，支持 Windows 10/11。下载即用，无需安装 Python 环境。</p>
+  <a href="#" class="btn-primary" style="font-size:18px;padding:19px 52px;">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    下载 GeraWriter.exe
+  </a>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <svg width="28" height="28" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00E676"/><stop offset="100%" stop-color="#00C853"/></linearGradient></defs><g transform="translate(256,256)"><g fill="url(#g2)" opacity="0.85"><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(0)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(45)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(90)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(135)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(180)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(225)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(270)"/><rect x="220" y="-8" width="40" height="16" rx="4" transform="rotate(315)"/></g><circle cx="0" cy="0" r="195" fill="#07100A" stroke="url(#g2)" stroke-width="6"/><circle cx="0" cy="0" r="55" fill="none" stroke="url(#g2)" stroke-width="5"/><g transform="rotate(-30)"><rect x="-14" y="-72" width="28" height="110" rx="7" fill="url(#g2)"/><polygon points="-14,-72 14,-72 0,-110" fill="#69F0AE"/></g></g></svg>
+      GeraWriter
+    </div>
+    <ul class="footer-links">
+      <li><a href="#features">功能</a></li>
+      <li><a href="#how">流程</a></li>
+      <li><a href="#">隐私</a></li>
+      <li><a href="#">联系我们</a></li>
+    </ul>
+    <span class="footer-copy">&copy; 2026 GeraWriter</span>
+  </div>
+</footer>
+
+<script>
+  // ── Cursor Glow ──
+  const glow = document.getElementById('cursorGlow');
+  document.addEventListener('mousemove', e => {
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+
+  // ── Particle Canvas ──
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+
+  function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  document.addEventListener('mousemove', e => { tmx = e.clientX; tmy = e.clientY; });
+
+  class Particle {
+    constructor() { this.reset(); this.y = Math.random() * H; }
+    reset() {
+      this.x = Math.random() * W; this.y = -12;
+      this.size = Math.random() * 2.8 + 0.8;
+      this.vy = Math.random() * 0.45 + 0.15;
+      this.vx = (Math.random() - 0.5) * 0.25;
+      this.alpha = Math.random() * 0.55 + 0.18;
+      this.hue = Math.random() * 50 + 115;
+      this.glow = Math.random() > 0.85;
+    }
+    update() {
+      this.y += this.vy; this.x += this.vx;
+      const dx = mx - this.x, dy = my - this.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 220) { this.x += dx * 0.003; this.y += dy * 0.003; }
+      if (this.y > H + 12) this.reset();
+      if (this.x < -12) this.x = W + 12; if (this.x > W + 12) this.x = -12;
+    }
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      ctx.fillStyle = `hsla(${this.hue},75%,52%,${this.alpha})`;
+      ctx.fill();
+      if (this.glow) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * 3.5, 0, Math.PI*2);
+        ctx.fillStyle = `hsla(${this.hue},75%,52%,${this.alpha*0.06})`;
+        ctx.fill();
+      }
+    }
+  }
+
+  for (let i = 0; i < 130; i++) particles.push(new Particle());
+
+  function animate() {
+    ctx.clearRect(0,0,W,H);
+    mx += (tmx - mx) * 0.04; my += (tmy - my) * 0.04;
+
+    // Connection lines
+    for (let i=0; i<particles.length; i++) {
+      for (let j=i+1; j<particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 140) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0,230,118,${0.022 * (1 - dist/140)})`;
+          ctx.lineWidth = 0.6; ctx.stroke();
+        }
+      }
+    }
+
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ── Scroll Reveal ──
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // ── Nav scroll effect ──
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 40);
+  });
+</script>
+
+</body>
+</html>
